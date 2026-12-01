@@ -1,0 +1,13 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+const [port,lat,lon,out]=process.argv.slice(2);
+const b=await chromium.launch(); const pg=await b.newPage({viewport:{width:390,height:844}});
+const errs=[]; pg.on("pageerror",e=>errs.push(e.message)); pg.on("console",m=>{if(m.type()==="error"||m.type()==="warning")errs.push(m.text())});
+const L=`(()=>{const P=()=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:k==='getBounds'?()=>({pad:()=>P(),isValid:()=>true,extend:()=>P()}):P(),apply:()=>P()});window.L=P();})()`;
+await pg.route(/leaflet.*\.js/,r=>r.fulfill({contentType:"application/javascript",body:L}));
+await pg.route(/leaflet.*\.css|tile|basemaps|openstreetmap|goatcounter|gc\.zgo|open-meteo/,r=>r.fulfill({body:"{}"}));
+await pg.goto(`http://localhost:${port}/${lat?`#${lat}_${lon}`:""}`); await pg.waitForTimeout(2500);
+await pg.evaluate(()=>[...document.querySelectorAll('button')].find(b=>/Zarybnění/.test(b.textContent))?.click()); await pg.waitForTimeout(3500);
+const r=await pg.evaluate(()=>{const cards=[...document.querySelectorAll('#out .card')]; return {n:cards.length, first:cards.filter(c=>/ZPRÁVA|zpráva/.test(c.innerText)).slice(0,8).map(c=>c.innerText.replace(/\n+/g,' | ').slice(0,230)), news:document.querySelectorAll('.newsitem').length}});
+console.log(JSON.stringify(r,null,1)); await pg.evaluate(()=>[...document.querySelectorAll('#out .card')].find(c=>/BOŽKOV|STRŽENÝ/.test(c.innerText))?.click()); await pg.waitForTimeout(2500); console.log('DETAIL:',await pg.evaluate(()=>(document.getElementById('detail')?.innerText||'').replace(/\n+/g,' | ').slice(0,300))); await pg.screenshot({path:out});
+console.log('ERR',errs.filter(e=>!/net::|Failed to load|404/.test(e)));
+await b.close();

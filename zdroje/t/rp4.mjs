@@ -1,0 +1,18 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+const [port,out,S]=process.argv.slice(2); const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,geolocation:{latitude:49.95815,longitude:14.11664},permissions:["geolocation","clipboard-read","clipboard-write"]});
+const pg=await ctx.newPage(); const errs=[]; pg.on("pageerror",e=>errs.push(e.message)); pg.on("console",m=>{if(/vypnuto/.test(m.text()))errs.push(m.text())});
+const L=`(()=>{const P=()=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:k==='getBounds'?()=>({pad:()=>P(),isValid:()=>true,extend:()=>P()}):P(),apply:()=>P()});window.L=P();})()`;
+await pg.route(/leaflet.*\.js/,r=>r.fulfill({contentType:"application/javascript",body:L})); await pg.route(/leaflet.*\.css|tile|basemaps|openstreetmap|goatcounter|gc\.zgo|open-meteo/,r=>r.fulfill({body:"{}"}));
+await pg.goto(`http://localhost:${port}/#49.95815_14.11664`); await pg.waitForTimeout(2500);
+await pg.click("#reportBtn"); await pg.waitForTimeout(3000);
+await pg.click("#rpSend"); await pg.waitForTimeout(400); console.log("PRAZDNY:",await pg.$eval("#rpOut",e=>e.innerText)); await pg.evaluate(()=>document.querySelector(".rpwarn").scrollIntoView({block:"start"})); await pg.waitForTimeout(300); await pg.screenshot({path:out+"-warn.png"}); await pg.fill("#rpText","Test: pod jezem uhynulé ryby.");
+const grab=async()=>{ const [req]=await Promise.all([pg.waitForEvent("request",{predicate:r=>r.url().startsWith("mailto:"),timeout:3000}).catch(()=>null), pg.click("#rpSend")]); await pg.waitForTimeout(600); return req?decodeURIComponent(req.url()):null; };
+const m1=await grab(); console.log("BEZ FOTEK mailto:", m1?m1.slice(0,120)+" … "+m1.slice(-160):"(nic)");
+await pg.setInputFiles('#reportPanel input[data-rp="0"]',S+"/t/uklid.jpg"); await pg.waitForTimeout(1200);
+const m2=await grab(); console.log("FOTKY bez share -> mailto:", !!m2, "|", await pg.$eval("#rpOut",e=>e.innerText));
+await pg.evaluate(()=>{ navigator.canShare=()=>true; navigator.share=async d=>{ window.__sh={n:d.files.length,t:d.text}; }; });
+const m3=await grab(); console.log("FOTKY se share: mailto?",!!m3, JSON.stringify(await pg.evaluate(()=>window.__sh)).slice(0,80), "…", (await pg.evaluate(()=>window.__sh.t)).slice(-110));
+console.log("OUT:",await pg.$eval("#rpOut",e=>e.innerText));
+await pg.evaluate(()=>document.getElementById("rpRev").scrollIntoView({block:"start"})); await pg.waitForTimeout(300); await pg.screenshot({path:out+".png"});
+console.log("ERR",errs.filter(e=>!/primitive/.test(e))); await b.close();

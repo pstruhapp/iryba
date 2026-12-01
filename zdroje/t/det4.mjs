@@ -1,0 +1,14 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+const [port,lat,lon,name,out]=process.argv.slice(2);
+const b=await chromium.launch(); const pg=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2});
+const errs=[]; pg.on("pageerror",e=>errs.push(e.message));
+const L=`(()=>{const P=()=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:k==='getBounds'?()=>({pad:()=>P(),isValid:()=>true,extend:()=>P()}):P(),apply:()=>P()});window.L=P();})()`;
+await pg.route(/leaflet.*\.js/,r=>r.fulfill({contentType:"application/javascript",body:L}));
+await pg.route(/leaflet.*\.css|tile|basemaps|openstreetmap|goatcounter|gc\.zgo|open-meteo/,r=>r.fulfill({body:"{}"}));
+await pg.goto(`http://localhost:${port}/#${lat}_${lon}`); await pg.waitForTimeout(2500);
+await pg.evaluate(()=>[...document.querySelectorAll('button')].find(b=>/Najít 3 nejbližší/.test(b.textContent))?.click()); await pg.waitForTimeout(2500);
+const cards=await pg.evaluate(()=>[...document.querySelectorAll('#out .card')].map(c=>c.innerText.replace(/\s+/g,' ').slice(0,160)));
+console.log(cards.join("\n"));
+await pg.evaluate(n=>{[...document.querySelectorAll('#out .card')].find(c=>c.textContent.toUpperCase().includes(n))?.click()},name);
+await pg.waitForTimeout(2500); await pg.evaluate(()=>{const a=[...document.querySelectorAll('#detail .alert')].find(a=>/mimo dobu|zákaz lovu podle/i.test(a.innerText)); (a||document.getElementById('detail')).scrollIntoView({block:'start'}); window.scrollBy(0,-20);}); await pg.waitForTimeout(300);
+await pg.screenshot({path:out}); console.log('ERR',errs.filter(e=>!/primitive/.test(e))); await b.close();

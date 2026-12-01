@@ -1,0 +1,20 @@
+import { chromium } from "/home/claude/.npm-global/lib/node_modules/playwright/index.mjs";
+const [port,out,S]=process.argv.slice(2); const b=await chromium.launch();
+const ctx=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,geolocation:{latitude:49.9317,longitude:14.6962},permissions:["geolocation","clipboard-read","clipboard-write"]});
+const pg=await ctx.newPage(); const errs=[]; pg.on("pageerror",e=>errs.push(e.message)); pg.on("console",m=>{if(m.type()==="warning"&&/vypnuto/.test(m.text()))errs.push(m.text())});
+const L=`(()=>{const P=()=>new Proxy(function(){},{get:(t,k)=>k==='then'?undefined:k==='getBounds'?()=>({pad:()=>P(),isValid:()=>true,extend:()=>P()}):P(),apply:()=>P()});window.L=P();})()`;
+await pg.route(/leaflet.*\.js/,r=>r.fulfill({contentType:"application/javascript",body:L})); await pg.route(/leaflet.*\.css|tile|basemaps|openstreetmap|goatcounter|gc\.zgo|open-meteo/,r=>r.fulfill({body:"{}"}));
+await pg.goto(`http://localhost:${port}/#49.9317_14.6962`); await pg.waitForTimeout(2500);
+await pg.evaluate(()=>document.getElementById("reportBtn").scrollIntoView({block:"center"})); await pg.waitForTimeout(300); await pg.screenshot({path:out+"-tile.png"});
+await pg.click("#reportBtn"); await pg.waitForTimeout(3000);
+console.log("ORG:",await pg.$eval("#rpOrg",e=>e.innerText.replace(/\n/g," | ")));
+await pg.fill("#rpText","Test: pod jezem uhynulé ryby, voda páchne.");
+await pg.setInputFiles('#reportPanel input[data-rp="0"]',S+"/t/uklid.jpg"); await pg.waitForTimeout(1200);
+let mail=null; await pg.route(/.*/,r=>r.continue()); 
+const href=await pg.evaluate(()=>new Promise(res=>{ const d=Object.getOwnPropertyDescriptor(Location.prototype,'href'); try{ window.addEventListener('beforeunload',()=>{}); }catch(e){} const orig=window.location; let got=null; try{ Object.defineProperty(window,'__lh',{value:1}); }catch(e){} res(null); }));
+await pg.click("#rpShare"); await pg.waitForTimeout(1500); console.log("SHARE:",await pg.$eval("#rpOut",e=>e.innerText));
+for(const [sel,f] of [["#reportPanel",out+"-1.png"]]){ await pg.evaluate(s=>document.querySelector(s).scrollIntoView({block:"start"}),sel); await pg.waitForTimeout(300); await pg.screenshot({path:f}); }
+await pg.evaluate(()=>document.getElementById("rpRev").scrollIntoView({block:"start"})); await pg.waitForTimeout(300); await pg.screenshot({path:out+"-2.png"});
+const [req]=await Promise.all([pg.waitForEvent("request",{predicate:r=>r.url().startsWith("mailto:"),timeout:3000}).catch(()=>null), pg.click("#rpMail")]);
+await pg.waitForTimeout(800); console.log("MAILTO:", req?decodeURIComponent(req.url()).slice(0,400):"(nezachyceno)");
+console.log("ERR",errs.filter(e=>!/primitive/.test(e))); await b.close();
