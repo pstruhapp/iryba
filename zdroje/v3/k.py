@@ -60,7 +60,7 @@ def phone(im,yoff,top):
     d=ImageDraw.Draw(im); d.rounded_rectangle((PX-22,top-22,PX+PW+22,H+80),radius=70,fill=(12,14,14))
     sc=rok.crop((0,yoff,PW,yoff+H-top+60)); m=Image.new('L',sc.size,0); ImageDraw.Draw(m).rounded_rectangle((0,0,sc.width,sc.height+80),radius=50,fill=255); im.paste(sc,(PX,top),m)
 fT=F('InterDisplay-Black.otf',96)
-def k2(t,D=4.6):
+def k2(t,D=3.6):
     im=bg.copy(); header(im); d=ImageDraw.Draw(im)
     a=pop(t,0.0); layer_text(im,["Můj rybářský rok","to ví za tebe"],215,fT,'white',a,int(40*(1-a)),110)
     u=ease((t-0.6)/(D-1.0)); maxoff=rok.height-(H-540)-40
@@ -88,7 +88,22 @@ def k4(t):
     a=pop(t,0.05); layer_text(im,["V roce 2027","to budeš vědět","přesně."],470,fMid,'white',a,int(50*(1-a)),125)
     b=pop(t,0.6,0.5); layer_text(im,["2027"],1000,fN,GOLD,b,int(80*(1-b)),0)
     return im
-SC={'k1':(k1,2.8),'k2':(k2,4.6),'k3':(k3,3.6),'k4':(k4,2.4)}
+fE=F('InterDisplay-Black.otf',112); fe=F('Inter-SemiBold.otf',46); fB=F('Inter-Bold.otf',52)
+def k6(t):
+    im=bg.copy(); header(im); d=ImageDraw.Draw(im)
+    a=pop(t,0.0); layer_text(im,["🎁".replace("🎁",""),"Můj rybářský rok"],330,fE,'white',a,int(40*(1-a)),130)
+    layer_text(im,["zdarma pro každého,","kdo se zaregistruje"],640,fe,(225,240,236),pop(t,0.25),0,62)
+    p=pop(t,0.5,0.4); s=1+0.04*math.sin(max(0,t-0.9)*2*math.pi*1.2)
+    if p>0:
+        L=Image.new('RGBA',(W,H),(0,0,0,0)); dl=ImageDraw.Draw(L); txt="Zaregistruj se na iryba.cz"
+        bw=(dl.textlength(txt,font=fB)+120)*s; bh=130*s; x=(W-bw)/2; y=880-(bh-130)/2
+        dl.rounded_rectangle((x,y,x+bw,y+bh),radius=bh/2,fill=GOLD+(255,)); tw=dl.textlength(txt,font=fB); dl.text(((W-tw)/2,y+bh/2-32),txt,font=fB,fill=(40,30,0))
+        L.putalpha(L.split()[3].point(lambda v:int(v*p))); im.paste(L,(0,0),L)
+    layer_text(im,["a začni zapisovat hned 1. 1. 2027"],1060,fe,'white',pop(t,0.8),0,0)
+    layer_text(im,["v aplikacích Pstruh a Kapr"],1180,fh,(200,220,214),pop(t,1.0),0,0)
+    layer_text(im,["Pavel z Pstruh & Kapr"],1620,F('Inter-SemiBold.otf',40),(225,240,236),pop(t,1.2),0,0)
+    return im
+SC={'k1':(k1,2.8),'k2':(k2,3.6),'k3':(k3,3.4),'k4':(k4,2.2),'k6':(k6,3.4)}
 name=sys.argv[1]; fn,D=SC[name]
 if len(sys.argv)>2: fn(float(sys.argv[2])).save(f'p_{name}.jpg',quality=88)
 else: n=int(D*FPS); out(name,(fn(i/FPS) for i in range(n)))
